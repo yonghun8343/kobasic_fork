@@ -1,0 +1,43 @@
+name: Build kobasic Executables
+
+on:
+  push:
+    branches: ["ci/build-automation"]
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel, macos-latest]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Compile Source Code
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            mingw32-make
+          else
+            make
+          fi
+        shell: bash
+
+      - name: Ad-hoc Code Sign for macOS
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force -s - kobasic
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kobasic-${{ matrix.os }}
+          path: |
+            kobasic
+            kobasic.exe
+          if-no-files-found: ignore
