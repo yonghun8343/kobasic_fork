@@ -1,8 +1,24 @@
-all: kobasic
+CXX      ?= g++
+CXXFLAGS ?= -std=c++17 -O2 -Wall
+TARGET    = kobasic
 
-kobasic: interpreter.cpp
-	g++ $^ -o $@
+ifeq ($(OS),Windows_NT)
+    BIN := $(TARGET).exe
+    RM  := del /Q
+else
+    BIN := $(TARGET)
+    RM  := rm -f
+endif
 
-test: kobasic hello.kob
-	./kobasic hello.kob
+all: $(BIN)
 
+$(BIN): interpreter.cpp
+	$(CXX) $(CXXFLAGS) $< -o $@
+
+test: $(BIN)
+	./$(BIN) TestCode/hello.kob
+
+clean:
+	$(RM) $(BIN)
+
+.PHONY: all test clean

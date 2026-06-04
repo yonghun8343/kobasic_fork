@@ -8,13 +8,10 @@
 #include <tuple>
 #include <limits>
 #include <unordered_set>
-#include <iostream>
 #include <fstream>
 #include <algorithm>
 #include <thread>
 #include <chrono>
-#include <windows.h>
-#include <cmath>
 #include <sstream>
 
 
@@ -318,9 +315,7 @@ void runREPL() {
 	
 		    } else {
 		        for (auto it = programLines.begin(); it != programLines.end(); ++it) {
-				    int lineNumber = it->first;
 				    std::string code = it->second;
-				
 				    std::cout << code << "\n";
 				}
 		    }
@@ -398,7 +393,7 @@ void runREPL() {
             exec(Prog());
         } catch (const std::exception& e) {
             std::cerr << "오류 발생: " << e.what() << "\n";
- 
+
         } catch (...) {
             std::cerr << "알 수 없는 오류 발생\n";
             
@@ -421,22 +416,22 @@ int getToken() {
 	char buffer[MAXLEN];
 
 	if (lookahead == REM) {
-	    while (c = fgetc(fp)) {
-	        if (c == '\n' || c == EOF) {
-	            break;
-	        }
-	    }
-    }
+		while ((c = fgetc(fp))) {
+			if (c == '\n' || c == EOF) {
+				break;
+			}
+		}
+	}
 
 	int i = 0;
-	while (c = fgetc(fp)) {
+	while ((c = fgetc(fp))) {
 
 		if (c == '\n') return '\n';
 		if (isspace(c)) continue;
 
 		if (isComparisonOperator(c)) {
 			buffer[i++] = c;
-			while (c = fgetc(fp)) {
+			while ((c = fgetc(fp))) {
 				if (isComparisonOperator(c)) {
 					buffer[i++] = c;
 				}
@@ -459,7 +454,7 @@ int getToken() {
 
 		if (isdigit(c)) {
 			buffer[i++] = c;
-			while (c = fgetc(fp)) {
+			while ((c = fgetc(fp))) {
 				if (isdigit(c)) {
 					buffer[i++] = c;
 				}
@@ -474,53 +469,53 @@ int getToken() {
 		}
 
 		if (c == '"') {
-			while (c = fgetc(fp)) {
+			while ((c = fgetc(fp))) {
 				if (c != '"') {
 					buffer[i++] = c;
 					if (i >= sizeof(buffer) - 1) {
-		                throw std::runtime_error("문자열이 너무 깁니다");
-		            }
+						throw std::runtime_error("문자열이 너무 깁니다");
+					}
 				}
 				else {
 					buffer[i] = '\0';
 					break;
 				}
 				if (c == EOF || c == '\n') {
-		            throw std::runtime_error("문자열 리터럴이 닫히지 않았습니다");
-		        }
+					throw std::runtime_error("문자열 리터럴이 닫히지 않았습니다");
+				}
 			}
 			attrVal = mkStr(buffer);
 			return STRING;
 		}
 
-        if (c == '.' || c == '&' || c == '|') {
-            buffer[i++] = c;
-            c = fgetc(fp);
-            if (c == '.' || c == '&' || c == '|') {
-                buffer[i++] = c;
-                buffer[i++] = '\0';
-                if (!strcmp(buffer, "..")) return TO;
-                else if (!strcmp(buffer, "&&")) return AND;
-                else if (!strcmp(buffer, "||")) return OR;
-            }
-            else {
-                char bitwiseOperator = buffer[i - 1];
-                ungetc(c, fp);
-                buffer[i] = '\0'; 
-                return bitwiseOperator;
-            }
-        }
+		if (c == '.' || c == '&' || c == '|') {
+			buffer[i++] = c;
+			c = fgetc(fp);
+			if (c == '.' || c == '&' || c == '|') {
+				buffer[i++] = c;
+				buffer[i++] = '\0';
+				if (!strcmp(buffer, "..")) return TO;
+				else if (!strcmp(buffer, "&&")) return AND;
+				else if (!strcmp(buffer, "||")) return OR;
+			}
+			else {
+				char bitwiseOperator = buffer[i - 1];
+				ungetc(c, fp);
+				buffer[i] = '\0'; 
+				return bitwiseOperator;
+			}
+		}
 
 		if (isalpha(c) || ishangul(c)) {
 			buffer[i++] = c;
-			while (c = fgetc(fp)) {
+			while ((c = fgetc(fp))) {
 				if (isalpha(c) || c == '_' || isdigit(c) || ishangul(c) || c == '$') {
 					buffer[i++] = c;
 				}
 				else {
 					ungetc(c, fp);
 					buffer[i] = '\0';
-					for(char* c = buffer; *c = toupper(*c); c++);
+					for(char* ptr = buffer; (*ptr = toupper(*ptr)); ptr++);
 					if (!strcmp(buffer, "REM") || !strcmp(buffer, toUtf8("주석"))) return REM;
 					else if (!strcmp(buffer, "DEF") || !strcmp(buffer, toUtf8("함수"))) return DEF;
 					else if (!strcmp(buffer, "BYE")) return BYE;
@@ -1419,9 +1414,9 @@ Node* Func() {
 	|| lookahead == INT || lookahead == LCASE || lookahead == LEN || lookahead == LIN || lookahead == STR || lookahead == LOG || lookahead == PEEK || lookahead == SGN
 	|| lookahead == SIN || lookahead == SPC || lookahead == SQR || lookahead == TAB || lookahead == VAL || lookahead == UCASE || lookahead == USR) {
 		Node* node = newNode(FUN);
-		char *fname = const_cast<char*>(getFunctionName(lookahead).c_str());
-		node->val.sval = (char *) malloc(strlen(fname) + 1);
-		strcpy(node->val.sval, fname);
+		std::string fname_str = getFunctionName(lookahead);
+        node->val.sval = (char *) malloc(fname_str.length() + 1);
+        strcpy(node->val.sval, fname_str.c_str());
     	match(lookahead);
     	match('(');
 		node->son = Expr();
@@ -1435,9 +1430,9 @@ Node* Func() {
 	*/
 	else if (lookahead == LEFT || lookahead == RIGHT || lookahead == STRNG) {
 		Node* node = newNode(FUN);
-		char *fname = const_cast<char*>(getFunctionName(lookahead).c_str());
-		node->val.sval = (char *) malloc(strlen(fname) + 1);
-		strcpy(node->val.sval, fname);
+        std::string fname_str = getFunctionName(lookahead);
+		node->val.sval = (char *) malloc(fname_str.length() + 1);
+        strcpy(node->val.sval, fname_str.c_str());
 		match(lookahead);
 		match('(');
 		node->son = Expr();
@@ -1453,9 +1448,9 @@ Node* Func() {
 	*/
 	else if (lookahead == MID || lookahead == SEG || lookahead == SUBSTR) {
 		Node* node = newNode(FUN);
-		char *fname = const_cast<char*>(getFunctionName(lookahead).c_str());
-		node->val.sval = (char *) malloc(strlen(fname) + 1);
-		strcpy(node->val.sval, fname);
+		std::string fname_str = getFunctionName(lookahead);
+		node->val.sval = (char *) malloc(fname_str.length() + 1);
+		strcpy(node->val.sval, fname_str.c_str());
 		match(lookahead);
 		match('(');
 		node->son = Expr();
